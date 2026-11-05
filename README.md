@@ -72,6 +72,9 @@ une image `.img.xz` flashable. Il est volontairement séparé du code de
 l'application afin de pouvoir tester et mettre à jour l'app sans reflasher les
 cartes.
 
+La gravure et la recette materielle sont decrites dans
+[`docs/IMAGE_RELEASE.md`](docs/IMAGE_RELEASE.md).
+
 ## Maintenance a distance
 
 SSH et mDNS sont installes dans l'image. Raspberry Pi Imager definit au

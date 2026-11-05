@@ -1,0 +1,6 @@
+[Unit]
+Description=Azoth Pi Photo health check
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/azoth-healthcheck

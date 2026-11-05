@@ -1,0 +1,10 @@
+[Unit]
+Description=Run Azoth Pi Photo health check every minute
+
+[Timer]
+OnBootSec=90
+OnUnitActiveSec=60
+Unit=azoth-healthcheck.service
+
+[Install]
+WantedBy=timers.target

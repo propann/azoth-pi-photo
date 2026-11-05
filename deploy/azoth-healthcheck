@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Keep the camera appliance alive without rebooting the whole Pi on one crash.
+set -euo pipefail
+
+if ! systemctl is-active --quiet azoth-pi-photo.service; then
+  logger -t azoth-healthcheck 'camera application inactive; restarting'
+  systemctl restart azoth-pi-photo.service
+fi
