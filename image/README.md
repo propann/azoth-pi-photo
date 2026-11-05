@@ -16,11 +16,17 @@ Waveshare pour l'overlay du 4inch DSI LCD.
 
 ## Image de diffusion
 
-`make-release-image.sh` encapsule une image de référence et applique le
-provisionnement Azoth à son premier démarrage. Le résultat est une image
-flashable avec Raspberry Pi Imager ou Balena Etcher ; son premier démarrage
-effectue l'installation puis lance la caméra au redémarrage suivant.
+La construction reproductible est dans `build-bookworm-image.sh`. Elle utilise
+la branche officielle `bookworm-arm64` de pi-gen, installe l'application et
+produit `azoth-pi-photo-bookworm-arm64.img.xz` dans `image/output/`.
 
-La construction finale demande l'URL exacte de l'archive Bookworm Lite fournie
-par Raspberry Pi et se fait sous Linux/WSL2. Cela évite de modifier directement
-une microSD depuis Windows et garde la construction reproductible.
+Sur Ubuntu/WSL2, copier le projet dans le disque Linux puis lancer :
+
+```bash
+export AZOTH_PI_PASSWORD='un-mot-de-passe-unique'
+export AZOTH_PI_SSH_PUBLIC_KEY="$(cat ~/.ssh/id_ed25519.pub)"
+./image/build-bookworm-image.sh
+```
+
+Le mot de passe et la cle publique ne sont jamais ecrits dans ce depot. La cle
+est obligatoire : SSH est livre en mode cle publique uniquement.
