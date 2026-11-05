@@ -69,7 +69,8 @@ cartes.
 
 ## Maintenance a distance
 
-SSH et mDNS sont installes dans l'image. Une fois le Pi relie au Wi-Fi :
+SSH et mDNS sont installes dans l'image. Raspberry Pi Imager definit au
+flashage le Wi-Fi, l'utilisateur et la cle SSH. Une fois le Pi relie au Wi-Fi :
 
 ```bash
 ssh pi@azoth-pi-photo.local

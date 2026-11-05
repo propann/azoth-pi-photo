@@ -7,6 +7,11 @@ echo
 echo '== Camera =='
 rpicam-hello --list-cameras || true
 echo
+echo '== Display =='
+for status in /sys/class/drm/*/status; do
+  [[ -f "$status" ]] && printf '%s: %s\n' "${status%/status}" "$(cat "$status")"
+done
+echo
 echo '== I2C =='
 i2cdetect -y 1 || true
 echo

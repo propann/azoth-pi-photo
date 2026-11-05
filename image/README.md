@@ -23,10 +23,25 @@ produit `azoth-pi-photo-bookworm-arm64.img.xz` dans `image/output/`.
 Sur Ubuntu/WSL2, copier le projet dans le disque Linux puis lancer :
 
 ```bash
-export AZOTH_PI_PASSWORD='un-mot-de-passe-unique'
-export AZOTH_PI_SSH_PUBLIC_KEY="$(cat ~/.ssh/id_ed25519.pub)"
 ./image/build-bookworm-image.sh
 ```
 
-Le mot de passe et la cle publique ne sont jamais ecrits dans ce depot. La cle
-est obligatoire : SSH est livre en mode cle publique uniquement.
+Ensuite, dans **Raspberry Pi Imager**, choisir `Use custom` et le fichier
+`.img.xz` produit. Avant le flashage, ouvrir les reglages (roue dentee) et
+definir : utilisateur `pi`, Wi-Fi, fuseau `Europe/Paris` et SSH par cle
+publique. Ces informations sont injectees par Imager au moment du flashage,
+jamais enregistrees dans Git ni dans l'image de diffusion.
+
+## Verification du premier demarrage
+
+L'overlay suivant est deja dans l'image :
+
+```ini
+dtoverlay=vc4-kms-v3d
+dtoverlay=vc4-kms-dsi-waveshare-panel,4_0_inch
+```
+
+Avec l'ecran DSI branche avant la mise sous tension, attendre le premier
+demarrage puis executer `azoth-status`. Le bloc `Display` doit indiquer un
+connecteur DRM `connected`; ensuite lancer `rpicam-hello -t 0` pour verifier
+le flux camera sur le 4 pouces.
