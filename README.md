@@ -17,6 +17,8 @@ physiques et mini-clavier M5Stack CardKB.
 
 La vision, les jalons et le cablage de securite sont documentes dans
 [`docs/PROJECT.md`](docs/PROJECT.md) et [`docs/HARDWARE.md`](docs/HARDWARE.md).
+Les sources publiques et les choix d'integration sont dans
+[`docs/UPSTREAM_RESEARCH.md`](docs/UPSTREAM_RESEARCH.md).
 
 ## Contrôles
 
