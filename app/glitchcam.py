@@ -14,9 +14,10 @@ from PIL import Image
 
 from app.cardkb import CardKB
 from app.config import HARDWARE
+from app.effects import EFFECTS, apply as apply_effect
+from app.gallery import Gallery
+from app.profiles import PROFILES
 from app.rotary import RotaryInput
-
-EFFECTS = ("normal", "rgb shift", "scanlines", "mirror", "posterize")
 
 
 class CameraSource:
@@ -49,21 +50,6 @@ class CameraSource:
             self.camera.close()
 
 
-def apply_effect(frame: np.ndarray, effect: str, amount: int) -> np.ndarray:
-    image = frame.copy()
-    if effect == "rgb shift":
-        image[:, :, 0] = np.roll(image[:, :, 0], amount, axis=1)
-        image[:, :, 2] = np.roll(image[:, :, 2], -amount, axis=0)
-    elif effect == "scanlines":
-        image[:: max(2, 10 - amount // 12)] //= 2
-    elif effect == "mirror":
-        image[:, amount::2] = image[:, : -amount or None : -2]
-    elif effect == "posterize":
-        levels = max(2, 16 - amount // 10)
-        image = (image // (256 // levels)) * (256 // levels)
-    return image
-
-
 class GlitchCam:
     def __init__(self) -> None:
         os.environ.setdefault("SDL_VIDEODRIVER", "kmsdrm")
@@ -78,27 +64,45 @@ class GlitchCam:
         except OSError:
             self.keyboard = None
         self.effect_index = 0
+        self.profile_index = 0
         self.amount = 24
+        self.mode = "live"
         self.running = True
         self.last_frame: np.ndarray | None = None
+        self.previous_frame: np.ndarray | None = None
         self.status = "PRET"
-        Path(HARDWARE.photos_dir).mkdir(parents=True, exist_ok=True)
+        self.gallery = Gallery(HARDWARE.photos_dir)
 
     @property
     def effect(self) -> str:
         return EFFECTS[self.effect_index]
 
+    @property
+    def profile(self):
+        return PROFILES[self.profile_index]
+
     def handle(self, action: str) -> None:
         if action in ("right", "]"):
-            self.effect_index = (self.effect_index + 1) % len(EFFECTS)
+            if self.mode == "settings":
+                self.amount = min(100, self.amount + 4)
+            else:
+                self.effect_index = (self.effect_index + 1) % len(EFFECTS)
         elif action in ("left", "["):
-            self.effect_index = (self.effect_index - 1) % len(EFFECTS)
+            if self.mode == "settings":
+                self.amount = max(0, self.amount - 4)
+            else:
+                self.effect_index = (self.effect_index - 1) % len(EFFECTS)
         elif action in ("+", "="):
-            self.amount = min(100, self.amount + 4)
+            self.profile_index = (self.profile_index + 1) % len(PROFILES)
         elif action == "-":
-            self.amount = max(0, self.amount - 4)
+            self.profile_index = (self.profile_index - 1) % len(PROFILES)
         elif action in ("capture", " ", "\r", "\n"):
             self.capture()
+        elif action == "menu":
+            self.mode = "settings" if self.mode == "live" else "live"
+            self.status = "REGLAGES" if self.mode == "settings" else "PRET"
+        elif action.lower() == "g":
+            self.show_gallery()
         elif action.lower() == "q":
             self.running = False
 
@@ -107,8 +111,12 @@ class GlitchCam:
             return
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         path = Path(HARDWARE.photos_dir) / f"AZOTH-{stamp}-{self.effect.replace(' ', '-')}.jpg"
-        Image.fromarray(self.last_frame).save(path, quality=95)
+        Image.fromarray(self.last_frame).save(path, quality=self.profile.quality)
         self.status = f"SAUVE: {path.name}"
+
+    def show_gallery(self) -> None:
+        photos = self.gallery.latest()
+        self.status = "GALERIE VIDE" if not photos else f"GALERIE: {photos[0].name}"
 
     def draw(self, frame: np.ndarray) -> None:
         surface = pygame.image.frombuffer(frame.tobytes(), frame.shape[1::-1], "RGB")
@@ -116,8 +124,8 @@ class GlitchCam:
         overlay = pygame.Surface((HARDWARE.width, 86), pygame.SRCALPHA)
         overlay.fill((0, 0, 0, 170))
         self.screen.blit(overlay, (0, HARDWARE.height - 86))
-        label = self.font.render(f"{self.effect.upper()}  {self.amount:03d}", True, (255, 230, 80))
-        hint = self.font.render("ENC: effet | APPUI: photo | Q: quitter", True, (255, 255, 255))
+        label = self.font.render(f"{self.effect.upper()}  {self.amount:03d}  [{self.profile.name.upper()}]", True, (255, 230, 80))
+        hint = self.font.render(f"{self.status} | {self.gallery.count()} photos", True, (255, 255, 255))
         self.screen.blit(label, (14, HARDWARE.height - 76))
         self.screen.blit(hint, (14, HARDWARE.height - 42))
         pygame.display.flip()
@@ -138,9 +146,11 @@ class GlitchCam:
                 key = self.keyboard.read_key()
                 if key:
                     self.handle(key)
-            self.last_frame = apply_effect(self.camera.frame(), self.effect, self.amount)
+            raw = self.camera.frame()
+            self.last_frame = apply_effect(raw, self.effect, self.amount, self.previous_frame)
+            self.previous_frame = raw
             self.draw(self.last_frame)
-            clock.tick(20)
+            clock.tick(self.profile.fps)
         self.close()
 
     def close(self) -> None:
