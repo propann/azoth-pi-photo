@@ -18,6 +18,7 @@ from app.effects import EFFECTS, apply as apply_effect
 from app.gallery import Gallery
 from app.profiles import PROFILES
 from app.rotary import RotaryInput
+from app.system import set_brightness, status as system_status
 
 
 class CameraSource:
@@ -67,6 +68,9 @@ class GlitchCam:
         self.profile_index = 0
         self.amount = 24
         self.mode = "live"
+        self.setting_index = 0
+        self.brightness = 80
+        self.confirm_action: str | None = None
         self.running = True
         self.last_frame: np.ndarray | None = None
         self.previous_frame: np.ndarray | None = None
@@ -81,23 +85,27 @@ class GlitchCam:
     def profile(self):
         return PROFILES[self.profile_index]
 
+    @property
+    def setting_name(self) -> str:
+        return ("effet", "profil", "luminosite", "galerie", "redemarrer", "arreter")[self.setting_index]
+
     def handle(self, action: str) -> None:
         if action in ("right", "]"):
             if self.mode == "settings":
-                self.amount = min(100, self.amount + 4)
+                self.setting_index = (self.setting_index + 1) % 6
             else:
                 self.effect_index = (self.effect_index + 1) % len(EFFECTS)
         elif action in ("left", "["):
             if self.mode == "settings":
-                self.amount = max(0, self.amount - 4)
+                self.setting_index = (self.setting_index - 1) % 6
             else:
                 self.effect_index = (self.effect_index - 1) % len(EFFECTS)
         elif action in ("+", "="):
-            self.profile_index = (self.profile_index + 1) % len(PROFILES)
+            self.adjust_setting(4)
         elif action == "-":
-            self.profile_index = (self.profile_index - 1) % len(PROFILES)
+            self.adjust_setting(-4)
         elif action in ("capture", " ", "\r", "\n"):
-            self.capture()
+            self.activate_setting() if self.mode == "settings" else self.capture()
         elif action == "menu":
             self.mode = "settings" if self.mode == "live" else "live"
             self.status = "REGLAGES" if self.mode == "settings" else "PRET"
@@ -105,6 +113,31 @@ class GlitchCam:
             self.show_gallery()
         elif action.lower() == "q":
             self.running = False
+
+    def adjust_setting(self, delta: int) -> None:
+        if self.mode != "settings":
+            self.profile_index = (self.profile_index + (1 if delta > 0 else -1)) % len(PROFILES)
+        elif self.setting_name == "effet":
+            self.amount = max(0, min(100, self.amount + delta))
+        elif self.setting_name == "profil":
+            self.profile_index = (self.profile_index + (1 if delta > 0 else -1)) % len(PROFILES)
+        elif self.setting_name == "luminosite":
+            self.brightness = max(5, min(100, self.brightness + delta))
+            self.status = "LUMINOSITE OK" if set_brightness(self.brightness) else "LUMINOSITE NON EXPOSEE"
+
+    def activate_setting(self) -> None:
+        name = self.setting_name
+        if name == "galerie":
+            self.show_gallery()
+        elif name in ("redemarrer", "arreter"):
+            if self.confirm_action == name:
+                # The actual service action is intentionally two-step.
+                os.system("systemctl reboot" if name == "redemarrer" else "systemctl poweroff")
+            else:
+                self.confirm_action = name
+                self.status = f"APPUYER ENCORE: {name.upper()}"
+        else:
+            self.status = f"{name.upper()}: +/- POUR AJUSTER"
 
     def capture(self) -> None:
         if self.last_frame is None:
@@ -128,6 +161,22 @@ class GlitchCam:
         hint = self.font.render(f"{self.status} | {self.gallery.count()} photos", True, (255, 255, 255))
         self.screen.blit(label, (14, HARDWARE.height - 76))
         self.screen.blit(hint, (14, HARDWARE.height - 42))
+        if self.mode == "settings":
+            info = system_status()
+            temp = "--" if info.temperature_c is None else f"{info.temperature_c:.0f}C"
+            bright = "--" if info.brightness_percent is None else f"{info.brightness_percent}%"
+            panel = pygame.Surface((HARDWARE.width - 24, 140), pygame.SRCALPHA)
+            panel.fill((8, 12, 20, 225))
+            self.screen.blit(panel, (12, 80))
+            lines = (
+                f"PI SETTINGS > {self.setting_name.upper()}",
+                f"Temp {temp} | Libre {info.storage_free_gb:.1f} Go | IP {info.ip_address or '--'}",
+                f"Luminosite {bright} | Profil {self.profile.name}",
+                "ENC: selection | +/-: ajuster | APPUI: choisir",
+            )
+            for index, line in enumerate(lines):
+                text = self.font.render(line, True, (255, 255, 255))
+                self.screen.blit(text, (24, 94 + index * 29))
         pygame.display.flip()
 
     def run(self) -> None:
