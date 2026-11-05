@@ -45,7 +45,11 @@ EOF
 
 touch stage2/SKIP_IMAGES
 touch stage3/SKIP stage4/SKIP stage5/SKIP
-PRESERVE_CONTAINER=1 ./build-docker.sh
+if [[ ${AZOTH_BUILD_MODE:-docker} == direct ]]; then
+  ./build.sh
+else
+  PRESERVE_CONTAINER=1 ./build-docker.sh
+fi
 
 mkdir -p "$output_dir"
 rsync -a deploy/ "$output_dir/"

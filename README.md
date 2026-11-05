@@ -15,6 +15,9 @@ physiques et mini-clavier M5Stack CardKB.
 - Encodeur rotatif mécanique avec poussoir.
 - M5Stack CardKB/Hat CardKB (I2C, adresse `0x5f`).
 
+La vision, les jalons et le cablage de securite sont documentes dans
+[`docs/PROJECT.md`](docs/PROJECT.md) et [`docs/HARDWARE.md`](docs/HARDWARE.md).
+
 ## Contrôles
 
 | Contrôle | Action |
