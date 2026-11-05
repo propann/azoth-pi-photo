@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo=/opt/azoth-pi-photo
+cd "$repo"
+git pull --ff-only
+sudo ./deploy/install.sh
+sudo systemctl restart azoth-pi-photo.service

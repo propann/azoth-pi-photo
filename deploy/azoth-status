@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo '== Service =='
+systemctl --no-pager --full status azoth-pi-photo.service || true
+echo
+echo '== Camera =='
+rpicam-hello --list-cameras || true
+echo
+echo '== I2C =='
+i2cdetect -y 1 || true
+echo
+echo '== Recent logs =='
+journalctl -u azoth-pi-photo.service -n 30 --no-pager || true
