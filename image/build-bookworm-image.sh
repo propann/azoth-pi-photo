@@ -39,11 +39,12 @@ KEYBOARD_KEYMAP='fr'
 KEYBOARD_LAYOUT='French'
 TIMEZONE_DEFAULT='Europe/Paris'
 DEPLOY_COMPRESSION='xz'
-COMPRESSION_LEVEL='6'
-STAGE_LIST='stage0 stage1 stage2 stage-azoth'
+COMPRESSION_LEVEL='9'
+# Lite appliance: no stage2 (X11/LXDE/desktop apps). The app runs fullscreen
+# on KMS/DRM and never needs a display server.
+STAGE_LIST='stage0 stage1 stage-azoth'
 EOF
 
-touch stage2/SKIP_IMAGES
 touch stage3/SKIP stage4/SKIP stage5/SKIP
 if [[ ${AZOTH_BUILD_MODE:-docker} == direct ]]; then
   ./build.sh

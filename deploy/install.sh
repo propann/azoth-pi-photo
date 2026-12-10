@@ -15,7 +15,7 @@ apt-get update
 apt-get install -y --no-install-recommends \
   python3-picamera2 python3-pygame python3-numpy python3-pil \
   python3-gpiozero python3-smbus i2c-tools rsync git \
-  openssh-server avahi-daemon tmux htop
+  openssh-server avahi-daemon
 
 raspi-config nonint do_i2c 0
 raspi-config nonint do_ssh 0

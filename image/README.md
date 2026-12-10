@@ -17,8 +17,16 @@ Waveshare pour l'overlay du 4inch DSI LCD.
 ## Image de diffusion
 
 La construction reproductible est dans `build-bookworm-image.sh`. Elle utilise
-la branche officielle `bookworm-arm64` de pi-gen, installe l'application et
-produit `azoth-pi-photo-bookworm-arm64.img.xz` dans `image/output/`.
+la branche officielle `bookworm-arm64` de pi-gen avec uniquement
+`stage0 stage1 stage-azoth` : aucun environnement de bureau (stage2 est
+ignoré), l'application tournant en plein écran KMS/DRM sans serveur X. Le
+stage `stage-azoth` installe les paquets strictement nécessaires, désactive
+les services inutiles (Bluetooth, swap, timers apt), vide les caches et
+configure un journal volatile : l'image résultante est la plus légère
+possible et n'écrit presque rien sur la microSD en fonctionnement.
+
+Le script produit `azoth-pi-photo-bookworm-arm64.img.xz` (compression xz -9)
+dans `image/output/`.
 
 Sur Ubuntu/WSL2, copier le projet dans le disque Linux puis lancer :
 

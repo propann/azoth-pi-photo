@@ -13,6 +13,7 @@ if ! grep -q '^dtoverlay=vc4-kms-dsi-waveshare-panel,4_0_inch' "$boot_config"; t
 # Azoth Pi Photo appliance: camera, I2C and Waveshare 4inch DSI LCD
 camera_auto_detect=1
 dtparam=i2c_arm=on
+boot_delay=0
 gpu_mem=128
 max_framebuffers=2
 dtoverlay=vc4-kms-v3d
