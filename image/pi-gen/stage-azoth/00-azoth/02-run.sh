@@ -13,7 +13,10 @@ mount -t tmpfs tmpfs "${ROOTFS_DIR}/tmp" 2>/dev/null || true
 chroot "${ROOTFS_DIR}" /bin/bash -e <<'EOF'
 install -d -o pi -g pi /home/pi/Pictures/AzothPiPhoto
 chown -R pi:pi /opt/azoth-pi-photo /home/pi/Pictures/AzothPiPhoto
-usermod -aG i2c,gpio,video,render pi
+for g in gpio spi i2c video render input; do
+  getent group "$g" >/dev/null || groupadd --system "$g"
+done
+usermod -aG i2c,gpio,spi,video,render,input pi
 install -m 0644 /opt/azoth-pi-photo/deploy/azoth-pi-photo.service /etc/systemd/system/azoth-pi-photo.service
 install -m 0755 /opt/azoth-pi-photo/deploy/azoth-status /usr/local/bin/azoth-status
 install -m 0755 /opt/azoth-pi-photo/deploy/azoth-update /usr/local/bin/azoth-update
