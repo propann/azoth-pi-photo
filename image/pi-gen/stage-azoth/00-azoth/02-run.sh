@@ -1,6 +1,16 @@
 #!/bin/bash -e
+# Manual chroot: pi-gen's on_chroot (capsh --chroot) fails in this container
+# with "Unable to chroot/chdir", while a plain chroot works. Mount the
+# kernel pseudo-filesystems first so systemctl/raspi-config behave.
 
-on_chroot <<'EOF'
+mount -t proc proc "${ROOTFS_DIR}/proc" 2>/dev/null || true
+mount --bind /dev "${ROOTFS_DIR}/dev" 2>/dev/null || true
+mount --bind /dev/pts "${ROOTFS_DIR}/dev/pts" 2>/dev/null || true
+mount --bind /sys "${ROOTFS_DIR}/sys" 2>/dev/null || true
+mount -t tmpfs tmpfs "${ROOTFS_DIR}/run" 2>/dev/null || true
+mount -t tmpfs tmpfs "${ROOTFS_DIR}/tmp" 2>/dev/null || true
+
+chroot "${ROOTFS_DIR}" /bin/bash -e <<'EOF'
 install -d -o pi -g pi /home/pi/Pictures/AzothPiPhoto
 chown -R pi:pi /opt/azoth-pi-photo /home/pi/Pictures/AzothPiPhoto
 usermod -aG i2c,gpio,video,render pi
