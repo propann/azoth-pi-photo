@@ -46,6 +46,11 @@ STAGE_LIST='stage0 stage1 stage-azoth'
 EOF
 
 touch stage3/SKIP stage4/SKIP stage5/SKIP
+# userconf-pi is installed in stage-azoth (apt lists are still present there).
+# export-image runs after our cleanup which empties /var/lib/apt/lists, so
+# skip its user-rename sub-stage; FIRST_USER_NAME is already 'pi', no rename
+# needed.
+touch export-image/01-user-rename/SKIP
 if [[ ${AZOTH_BUILD_MODE:-docker} == direct ]]; then
   ./build.sh
 else

@@ -7,6 +7,11 @@
 # - fake-hwclock: the Pi has no RTC, keep a sane clock before NTP syncs.
 rpicam-apps-lite
 raspberrypi-sys-mods
+# Applies Raspberry Pi Imager first-boot config (user, SSH key) from the
+# boot partition. pi-gen's export-image/01-user-rename wants to install it
+# too, but our cleanup empties the apt lists, so install it here instead and
+# SKIP that sub-stage in build-bookworm-image.sh.
+userconf-pi
 python3-rpi-lgpio
 python3-picamera2
 python3-pygame
